@@ -12,10 +12,16 @@ app.get("/api/healthz", (_: Request, res: Response) => {
   res.send("OK");
 });
 
-app.get("/api/metrics", (_, res) => {
-  res.send(`Hits: ${config.fileserverHits}`);
+app.get("/admin/metrics", (_, res) => {
+  res.contentType("text/html; charset=utf-8");
+  res.send(`<html>
+            <body>
+              <h1>Welcome, Chirpy Admin</h1>
+              <p>Chirpy has been visited ${config.fileserverHits} times!</p>
+            </body>
+          </html>`);
 });
-app.get("/api/reset", (req, res) => {
+app.post("/admin/reset", (req, res) => {
   config.fileserverHits = 0;
   res.send("OK");
 });
