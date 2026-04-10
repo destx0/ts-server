@@ -34,9 +34,10 @@ async function validate_chirp(req: Request, res: Response) {
       }),
     );
   } else {
+    filterWords(parsedBody.body);
     res.status(200).send(
       JSON.stringify({
-        valid: true,
+        cleanedBody: filterWords(parsedBody.body),
       }),
     );
   }
@@ -71,7 +72,13 @@ function middlewareLogResponses(
   });
   next();
 }
-
+function filterWords(text: string): string {
+  const badWords = ["kerfuffle", "sharbert", "fornax"];
+  for (const w of badWords) {
+    text = text.replaceAll(new RegExp(w, "gi"), "****");
+  }
+  return text;
+}
 function middlewareMetricsInc(req: Request, res: Response, next: NextFunction) {
   config.fileserverHits++;
   next();
