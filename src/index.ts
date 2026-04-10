@@ -23,12 +23,14 @@ app.post("/api/validate_chirp", async (req, res, next) => {
 
 app.get("/admin/metrics", (_, res) => {
   res.contentType("text/html; charset=utf-8");
-  res.send(`<html>
-            <body>
-              <h1>Welcome, Chirpy Admin</h1>
-              <p>Chirpy has been visited ${config.fileserverHits} times!</p>
-            </body>
-          </html>`);
+  res.send(
+    `<html>
+        <body>
+          <h1>Welcome, Chirpy Admin</h1>
+          <p>Chirpy has been visited ${config.fileserverHits} times!</p>
+        </body>
+      </html>`,
+  );
 });
 
 app.post("/admin/reset", (req, res) => {
