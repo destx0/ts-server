@@ -8,40 +8,18 @@ app.use("/app", middlewareMetricsInc, express.static("./src/app/"));
 app.use(express.json());
 app.use(middlewareLogResponses);
 
-app.listen(PORT, () => {
-  console.log("server running at", PORT);
-});
 app.get("/api/healthz", (_: Request, res: Response) => {
   res.contentType("text/plain; charset=utf-8");
   res.send("OK");
 });
 
-app.post("/api/validate_chirp", validate_chirp);
-async function validate_chirp(req: Request, res: Response) {
-  const parsedBody = req.body;
-
-  res.header("Content-Type", "application/json");
-  if (!parsedBody.body) {
-    res.status(400).send(
-      JSON.stringify({
-        error: "Something went wrong",
-      }),
-    );
-  } else if (parsedBody.body && parsedBody.body.length > 140) {
-    res.status(400).send(
-      JSON.stringify({
-        error: "Chirp is too long",
-      }),
-    );
-  } else {
-    filterWords(parsedBody.body);
-    res.status(200).send(
-      JSON.stringify({
-        cleanedBody: filterWords(parsedBody.body),
-      }),
-    );
+app.post("/api/validate_chirp", async (req, res, next) => {
+  try {
+    await validate_chirp(req, res);
+  } catch (err) {
+    next(err);
   }
-}
+});
 
 app.get("/admin/metrics", (_, res) => {
   res.contentType("text/html; charset=utf-8");
@@ -57,6 +35,33 @@ app.post("/admin/reset", (req, res) => {
   config.fileserverHits = 0;
   res.send("OK");
 });
+
+app.use(errorHandler);
+
+app.listen(PORT, () => {
+  console.log("server running at", PORT);
+});
+async function validate_chirp(req: Request, res: Response) {
+  const parsedBody = req.body;
+
+  res.header("Content-Type", "application/json");
+  if (!parsedBody.body) {
+    res.status(400).send(
+      JSON.stringify({
+        error: "Something went wrong",
+      }),
+    );
+  } else if (parsedBody.body && parsedBody.body.length > 140) {
+    throw new Error("Something went wrong on our end");
+  } else {
+    filterWords(parsedBody.body);
+    res.status(200).send(
+      JSON.stringify({
+        cleanedBody: filterWords(parsedBody.body),
+      }),
+    );
+  }
+}
 
 function middlewareLogResponses(
   req: Request,
@@ -79,6 +84,19 @@ function filterWords(text: string): string {
   }
   return text;
 }
+
+function errorHandler(
+  err: Error,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  console.error("Something went wrong on our end");
+  res.status(500).json({
+    error: "Something went wrong on our end",
+  });
+}
+
 function middlewareMetricsInc(req: Request, res: Response, next: NextFunction) {
   config.fileserverHits++;
   next();
