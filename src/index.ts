@@ -38,7 +38,7 @@ app.post("/admin/reset", (req, res) => {
   res.send("OK");
 });
 
-app.use(errorHandler);
+app.use(errorMiddleware);
 
 app.listen(PORT, () => {
   console.log("server running at", PORT);
@@ -54,7 +54,7 @@ async function validate_chirp(req: Request, res: Response) {
       }),
     );
   } else if (parsedBody.body && parsedBody.body.length > 140) {
-    throw new Error("Something went wrong on our end");
+    throw new BadRequestError("Chirp is too long. Max length is 140");
   } else {
     filterWords(parsedBody.body);
     res.status(200).send(
@@ -86,17 +86,32 @@ function filterWords(text: string): string {
   }
   return text;
 }
-
-function errorHandler(
+class NotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+  }
+}
+class BadRequestError extends Error {
+  statusCode = 400;
+  constructor(message: string) {
+    super(message);
+  }
+}
+function errorMiddleware(
   err: Error,
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
-  console.error("Something went wrong on our end");
-  res.status(500).json({
-    error: "Something went wrong on our end",
-  });
+  if (err instanceof NotFoundError) {
+    res.status(404).send({ error: "Not Found" });
+  } else if (err instanceof BadRequestError) {
+    res.status(err.statusCode).send({ error: err.message });
+  } else {
+    res.status(500).send({
+      error: "Something went wrong on our end",
+    });
+  }
 }
 
 function middlewareMetricsInc(req: Request, res: Response, next: NextFunction) {
