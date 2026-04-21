@@ -1,6 +1,8 @@
 import express from "express";
 import { Request, Response, NextFunction } from "express";
 import { config } from "./config.js";
+import { db } from "./db/index.js";
+import { users } from "./db/schema.js";
 
 const app = express();
 const PORT = 8080;
@@ -20,7 +22,17 @@ app.post("/api/validate_chirp", async (req, res, next) => {
     next(err);
   }
 });
-
+app.post("/api/users", async (req, res, next) => {
+  try {
+    const result = await db
+      .insert(users)
+      .values({ email: req.body.email })
+      .returning();
+    res.status(201).json(result[0]);
+  } catch (err) {
+    next(err);
+  }
+});
 app.get("/admin/metrics", (_, res) => {
   res.contentType("text/html; charset=utf-8");
   res.send(
@@ -33,8 +45,9 @@ app.get("/admin/metrics", (_, res) => {
   );
 });
 
-app.post("/admin/reset", (req, res) => {
+app.post("/admin/reset", async (req, res) => {
   config.fileserverHits = 0;
+  await db.delete(users);
   res.send("OK");
 });
 
@@ -85,6 +98,13 @@ function filterWords(text: string): string {
     text = text.replaceAll(new RegExp(w, "gi"), "****");
   }
   return text;
+}
+
+async function createusers(req: Request, res: Response) {
+  const email = req.body.email;
+  console.log("Creating user with email:", email);
+  const msg = await db.insert(users).values({ email }).returning().execute();
+  return res.status(200).send(msg);
 }
 class NotFoundError extends Error {
   constructor(message: string) {
